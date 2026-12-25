@@ -1,0 +1,183 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Secure baseline: lint, dependency checks, migrations, seeders and tests.
+  # The lab stays in safe mode here.
+  # ---------------------------------------------------------------------------
+  php:
+    name: PHP ${{ matrix.php }} (secure baseline)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # composer.lock resolves Symfony 8 components, which require PHP >= 8.4.1.
+        php: ['8.4', '8.5']
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: securecrm
+          MYSQL_USER: securecrm
+          MYSQL_PASSWORD: securecrm
+          MYSQL_ROOT_PASSWORD: ci-root-not-a-secret
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci-root-not-a-secret --silent"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+
+    env:
+      LAB_MODE: safe
+      APP_ENV: testing
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: securecrm
+      DB_USERNAME: securecrm
+      DB_PASSWORD: securecrm
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_mysql, pdo_sqlite, zip, gd, intl, bcmath, fileinfo
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --strict
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache/files
+          key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: PHP syntax check
+        run: find app bootstrap config database routes tests docker -name '*.php' -print0 | xargs -0 -n1 -P4 php -l > /dev/null
+
+      - name: Composer security audit
+        run: composer audit --no-interaction
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Run migrations and seeders (MySQL 8)
+        run: php artisan migrate --seed --force --ansi
+
+      - name: Verify seeders are repeatable
+        run: |
+          count() { php artisan tinker --execute='echo App\Models\User::count().":".App\Models\Client::acrossTenants()->count();'; }
+          before="$(count)"
+          php artisan db:seed --class=DemoDataSeeder --force --ansi
+          after="$(count)"
+          echo "before=$before after=$after"
+          test "$before" = "$after"
+
+      - name: Generate OpenAPI documentation
+        run: php artisan l5-swagger:generate
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build frontend assets for view tests
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Run test suite (SQLite in-memory)
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+        run: php artisan test --exclude-group=lab
+
+      - name: Run feature tests against MySQL 8
+        run: php artisan test --exclude-group=lab,seeders
+
+  # ---------------------------------------------------------------------------
+  # Lab tests: verify the intentional weaknesses are reachable only when
+  # LAB_MODE=vulnerable, and that the deployment guards hold.
+  # ---------------------------------------------------------------------------
+  lab:
+    name: Security Lab isolation tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, zip, gd, intl, bcmath, fileinfo
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build frontend assets
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Run lab test group
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+          php artisan test --group=lab
+
+  # ---------------------------------------------------------------------------
+  # Frontend build and dependency audit. The single moderate advisory from the
+  # intentionally outdated "jquery-legacy" alias (SCL-DEP-01) is expected; the
+  # audit fails only on high/critical findings.
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Frontend build & audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build assets
+        run: npm run build
+
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Report outdated packages (informational)
+        run: npm outdated || true

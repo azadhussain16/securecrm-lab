@@ -1,5 +1,14 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "securecrm-lab",
+    "version": "1.0.0",
+    "description": "Frontend assets for SecureCRM Lab, a deliberately vulnerable CRM for web application security training.",
+    "author": "Azad Hussain (https://github.com/azadhussain16)",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/azadhussain16/securecrm-lab.git"
+    },
     "private": true,
     "type": "module",
     "scripts": {

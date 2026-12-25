@@ -126,7 +126,7 @@ class DocumentController extends Controller
             'documentable_type' => $related?->getMorphClass(),
             'documentable_id' => $related?->getKey(),
             'category' => $data['category'],
-            'title' => $data['title'] ?: pathinfo($originalName, PATHINFO_FILENAME),
+            'title' => ($data['title'] ?? null) ?: pathinfo($originalName, PATHINFO_FILENAME),
             'original_name' => $originalName,
             'stored_name' => $storedName,
             'disk' => 'local',

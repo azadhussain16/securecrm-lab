@@ -1,0 +1,80 @@
+# =============================================================================
+#  SecureCRM Lab – local, isolated lab environment
+#
+#    cp .env.example .env
+#    docker compose up -d --build
+#    open http://127.0.0.1:8080
+#
+#  Ports are bound to 127.0.0.1 ONLY. Do not change this to 0.0.0.0 or expose
+#  the lab to other networks – it can be switched into a deliberately
+#  vulnerable mode (LAB_MODE=vulnerable in .env).
+#
+#  Useful commands:
+#    docker compose logs -f app
+#    docker compose exec app php artisan demo:reset --force   # wipe + reseed
+#    docker compose down -v                                    # remove all data
+# =============================================================================
+
+services:
+  app:
+    build:
+      context: .
+    image: securecrm-lab:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_URL: ${APP_URL:-http://127.0.0.1:8080}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-securecrm}
+      DB_USERNAME: ${DB_USERNAME:-securecrm}
+      DB_PASSWORD: ${DB_PASSWORD:-securecrm}
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - app-storage:/var/www/html/storage/app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-securecrm}
+      MYSQL_USER: ${DB_USERNAME:-securecrm}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-securecrm}
+      # Lab-only placeholder; override with DB_ROOT_PASSWORD in .env if desired.
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-lab-root-not-a-secret}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    volumes:
+      - mysql-data:/var/lib/mysql
+    # The database is not published. To inspect it from the host, uncomment
+    # (still bound to localhost only):
+    # ports:
+    #   - "127.0.0.1:33060:3306"
+    networks:
+      - backend
+
+networks:
+  # Published app port lives here.
+  frontend:
+    driver: bridge
+  # Database traffic only; no route to the outside world.
+  backend:
+    driver: bridge
+    internal: true
+
+volumes:
+  mysql-data:
+  app-storage:

@@ -19,10 +19,16 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- The default suite always tests the secure baseline; lab tests opt in via Tests\LabTestCase. -->
+        <env name="LAB_MODE" value="safe" force="true"/>
+        <env name="APP_DEBUG" value="false"/>
+        <env name="SHOW_DEMO_ACCOUNTS" value="true"/>
+        <env name="DEMO_PASSWORD" value="Demo@12345"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
+        <!-- SQLite in-memory by default; CI overrides DB_* to run against MySQL 8. -->
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>

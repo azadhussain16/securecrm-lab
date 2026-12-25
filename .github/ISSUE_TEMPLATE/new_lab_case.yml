@@ -1,0 +1,67 @@
+name: New lab assessment case
+description: Propose a new controlled, isolated security weakness for the Security Lab
+title: "[Lab case]: "
+labels: ["lab-case"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Lab cases must be **isolated under app/Lab**, active only in `LAB_MODE=vulnerable`, documented in the registry and safe:
+        no real command execution, no arbitrary file read/write, no executable uploads, no outbound requests beyond the local mock service,
+        no real secrets. See CONTRIBUTING.md → "Adding a controlled security assessment case".
+        Please keep exploit details brief — public issues are visible to learners.
+  - type: input
+    id: title
+    attributes:
+      label: Weakness title
+      placeholder: e.g. Stored XSS in ticket subjects
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - A. Authentication
+        - B. Authorization
+        - C. Injection
+        - D. CSRF & Session Security
+        - E. File Upload
+        - F. API Security
+        - G. Security Misconfiguration
+        - H. Business Logic
+        - I. Dependency & Component Security
+        - J. Additional Checks
+    validations:
+      required: true
+  - type: input
+    id: owasp
+    attributes:
+      label: OWASP Top 10 (2021) / API Top 10 (2023) mapping
+      placeholder: A01:2021 / API1:2023
+  - type: textarea
+    id: objective
+    attributes:
+      label: Learning / testing objective
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Proposed implementation and module
+      description: Which module/feature it lives in, and how it differs from the secure baseline.
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Remediation and verification
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety checklist
+      options:
+        - label: Active only in vulnerable mode; returns 404 in safe mode
+          required: true
+        - label: No server-side code execution, arbitrary file access or external network access
+          required: true
+        - label: Uses only synthetic lab data
+          required: true

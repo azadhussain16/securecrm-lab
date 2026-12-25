@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a real security issue (private)
+    url: https://github.com/azadhussain16/securecrm-lab/security/advisories/new
+    about: Safe-mode bypasses, isolation failures, committed secrets or vulnerabilities in the secure baseline. Do NOT use public issues — see SECURITY.md. Intentional training vulnerabilities are not security issues.
+  - name: Security policy
+    url: https://github.com/azadhussain16/securecrm-lab/blob/main/SECURITY.md
+    about: How to tell intentional lab weaknesses apart from real project vulnerabilities.
+  - name: Documentation
+    url: https://github.com/azadhussain16/securecrm-lab/tree/main/docs
+    about: Installation, testing guide, FAQ and troubleshooting.

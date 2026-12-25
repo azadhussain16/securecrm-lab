@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest a new CRM feature, documentation improvement or tooling change
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What are you trying to achieve, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CRM module / UI
+        - REST API
+        - Demo data / reset
+        - Documentation
+        - Docker / CI
+        - Other
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
