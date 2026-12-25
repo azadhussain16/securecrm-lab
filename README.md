@@ -61,7 +61,15 @@ SecureCRM Lab was built as a practical target for an MSc Information Security pr
 
 ## Screenshots
 
-Genuine screenshots captured from the running application are listed in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+Genuine screenshots captured from the running application with synthetic demo data. More in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+
+| Dashboard | Client details |
+|---|---|
+| ![Dashboard](docs/screenshots/02-dashboard.png) | ![Client details](docs/screenshots/05-client-details.png) |
+| **Opportunities pipeline** | **API documentation** |
+| ![Opportunities board](docs/screenshots/07-opportunities-board.png) | ![Swagger UI](docs/screenshots/10-api-documentation.png) |
+
+![Login page with demo accounts](docs/screenshots/01-login.png)
 
 ## Technology stack
 
