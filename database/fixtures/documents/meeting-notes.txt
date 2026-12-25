@@ -1,0 +1,8 @@
+Meeting notes (SAMPLE - synthetic demo data)
+
+Attendees: Account manager, client operations lead
+Topics:
+ - Renewal timeline
+ - Additional user licences
+ - Training schedule
+Next steps: send revised proposal by Friday.
